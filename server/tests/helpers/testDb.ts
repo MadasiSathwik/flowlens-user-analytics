@@ -1,11 +1,21 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { connectDatabase, disconnectDatabase } from '../../src/config/database.js';
 import { EventModel } from '../../src/models/Event.js';
+
+function buildIsolatedUri(baseUri: string): string {
+  const parsed = new URL(baseUri);
+  const baseDb = parsed.pathname.replace(/^\/+/, '') || 'flowlens_test';
+  const suffix = randomUUID().replace(/-/g, '').slice(0, 12);
+  parsed.pathname = `/${baseDb}_${suffix}`;
+  return parsed.toString();
+}
 
 export interface TestDbHandle {
   uri: string;
@@ -68,11 +78,15 @@ function waitForPort(port: number, timeoutMs = 15_000): Promise<void> {
 
 export async function startTestDatabase(): Promise<TestDbHandle> {
   if (process.env.TEST_MONGODB_URI) {
-    await connectDatabase(process.env.TEST_MONGODB_URI);
+    const isolatedUri = buildIsolatedUri(process.env.TEST_MONGODB_URI);
+    await connectDatabase(isolatedUri);
     await EventModel.createIndexes();
     return {
-      uri: process.env.TEST_MONGODB_URI,
+      uri: isolatedUri,
       stop: async () => {
+        if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+          await mongoose.connection.dropDatabase();
+        }
         await disconnectDatabase();
       },
     };

@@ -15,6 +15,11 @@ jobs:
         image: mongo:7
         ports:
           - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -43,11 +48,10 @@ jobs:
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/flowlens_ci
         run: npm test
 
-      - name: Install Playwright Chromium
-        run: npx --workspace=e2e playwright install chromium
+      - name: Install Playwright Chromium and system dependencies
+        run: npx --workspace=e2e playwright install --with-deps chromium
 
       - name: Run Playwright E2E tests
         env:
           TEST_MONGODB_URI: mongodb://127.0.0.1:27017/flowlens_e2e
         run: npm run test:e2e
-
