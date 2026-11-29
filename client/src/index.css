@@ -1,0 +1,46 @@
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/instrument-serif/400.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-canvas: #F8F9FC;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F3F4F6;
+    --text-primary: #111827;
+    --text-secondary: #6B7280;
+    --border-default: #E5E7EB;
+    --accent-primary: #4F46E5;
+  }
+
+  .dark {
+    --bg-canvas: #0B0F17;
+    --bg-surface: #121826;
+    --bg-subtle: #1B2336;
+    --text-primary: #F3F4F6;
+    --text-secondary: #9CA3AF;
+    --border-default: #263044;
+    --accent-primary: #6366F1;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+

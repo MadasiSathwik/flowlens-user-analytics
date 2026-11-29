@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+client/dist/
+server/dist/
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+client/.env
+server/.env
+
+# Logs & Runtime
+*.log
+npm-debug.log*
+.tmp/
+.mongo-data/
+
+# Testing
+coverage/
+e2e/playwright-report/
+e2e/test-results/
+test-results/
+playwright-report/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
