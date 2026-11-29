@@ -11,7 +11,12 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
   test('verifies empty state, error retry, storefront tracking, session journey, heatmap alignment, theme switching, and responsiveness', async ({
     page,
   }) => {
-    fs.mkdirSync(screenshotsDir, { recursive: true });
+    const saveScreenshot = async (filename: string) => {
+      if (!process.env.CI) {
+        fs.mkdirSync(screenshotsDir, { recursive: true });
+        await page.screenshot({ path: path.join(screenshotsDir, filename) });
+      }
+    };
 
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
@@ -65,31 +70,30 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
       page.getByRole('heading', { name: /Quiet objects for daily practice/i })
     ).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'storefront-home.png'),
-    });
+    await saveScreenshot('storefront-home.png');
 
     // 2. Navigate to product listing, filter/search, and open product details
     await page.locator('[data-track-id="hero-shop-collection"]').click();
     await expect(page).toHaveURL(/\/store\/products/);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'storefront-catalog.png'),
-    });
+    await expect(page.getByRole('heading', { name: 'All Objects' })).toBeVisible();
+    await saveScreenshot('storefront-catalog.png');
 
     await page.locator('[data-track-id="filter-category-ceramics"]').click();
     await page
       .locator('[data-track-id="product-card-ridge-ceramic-pour-over"]')
       .click();
     await expect(page).toHaveURL(/\/store\/products\/ridge-ceramic-pour-over/);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'storefront-detail.png'),
-    });
+    await expect(
+      page.getByRole('heading', { name: 'Ridge Ceramic Pour-Over' })
+    ).toBeVisible();
+    await saveScreenshot('storefront-detail.png');
 
     // 3. Add product to cart, verify persistence across browser refresh, and adjust cart quantity
     await page.locator('[data-track-id="add-to-cart"]').click();
     await expect(page.getByText(/Added 1 × Ridge Ceramic Pour-Over/i)).toBeVisible();
     await page.locator('[data-track-id="added-banner-view-cart"]').click();
     await expect(page).toHaveURL(/\/store\/cart/);
+    await expect(page.getByRole('heading', { name: 'Your Selection' })).toBeVisible();
     await expect(page.getByText('Ridge Ceramic Pour-Over')).toBeVisible();
 
     const sessionIdBeforeReload = await page.evaluate(() => {
@@ -99,10 +103,9 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     expect(sessionIdBeforeReload).toBeTruthy();
 
     await page.reload();
+    await expect(page.getByRole('heading', { name: 'Your Selection' })).toBeVisible();
     await page.locator('[data-track-id="cart-qty-inc-ridge-ceramic-pour-over"]').click();
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'storefront-cart.png'),
-    });
+    await saveScreenshot('storefront-cart.png');
 
     const sessionIdAfterReload = await page.evaluate(() => {
       const raw = window.localStorage.getItem('flowlens_session_v1');
@@ -117,16 +120,12 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     await expect(page.getByRole('heading', { name: 'Analytics Overview' })).toBeVisible();
     await expect(page.getByText('Total Sessions')).toBeVisible();
     await page.waitForTimeout(250);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'overview-desktop.png'),
-    });
+    await saveScreenshot('overview-desktop.png');
 
     await page.getByLabel(/Switch to dark theme/i).click();
     await expect(page.locator('html')).toHaveClass(/dark/);
     await page.waitForTimeout(200);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'overview-dark.png'),
-    });
+    await saveScreenshot('overview-dark.png');
     await page.getByLabel(/Switch to light theme/i).click();
     await expect(page.locator('html')).not.toHaveClass(/dark/);
 
@@ -136,9 +135,7 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     const shortPrefix = sessionIdBeforeReload.slice(0, 8);
     const sessionLink = page.getByRole('link', { name: new RegExp(shortPrefix) }).first();
     await expect(sessionLink).toBeVisible();
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'sessions-desktop.png'),
-    });
+    await saveScreenshot('sessions-desktop.png');
 
     const csvResponse = await page.request.get(
       `/api/sessions/export?search=${encodeURIComponent(shortPrefix)}`
@@ -154,9 +151,7 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     await expect(
       page.getByText('/store/products/ridge-ceramic-pour-over').first()
     ).toBeVisible();
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'session-detail.png'),
-    });
+    await saveScreenshot('session-detail.png');
 
     // 8 & 9. Open heatmap and confirm genuine click points are rendered
     await page.goto(
@@ -171,18 +166,14 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     expect(Number(totalClicksText)).toBeGreaterThanOrEqual(2);
     await expect(page.getByTestId('heatmap-canvas')).toBeVisible();
     await page.waitForTimeout(300);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'heatmap-desktop.png'),
-    });
+    await saveScreenshot('heatmap-desktop.png');
 
     // Integration Guide page check
     await page.goto('/integration');
     await expect(
       page.getByRole('heading', { name: 'Tracking SDK Integration Guide' })
     ).toBeVisible();
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'integration-desktop.png'),
-    });
+    await saveScreenshot('integration-desktop.png');
 
     // 10. Check responsive mobile layout across all core routes
     await page.setViewportSize({ width: 390, height: 844 });
@@ -199,7 +190,8 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
 
     for (const route of routesToCheck) {
       await page.goto(route);
-      await page.waitForTimeout(200);
+      await expect(page.locator('h1').first()).toBeVisible();
+      await page.waitForTimeout(150);
       const overflow = await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,
         innerWidth: window.innerWidth,
@@ -211,10 +203,9 @@ test.describe('FlowLens End-to-End Storefront & Analytics Flow', () => {
     }
 
     await page.goto('/');
+    await expect(page.locator('h1').first()).toBeVisible();
     await page.waitForTimeout(250);
-    await page.screenshot({
-      path: path.join(screenshotsDir, 'overview-mobile.png'),
-    });
+    await saveScreenshot('overview-mobile.png');
 
     // Filter out expected intentional 503 console log emitted during ErrorState test
     const unexpectedConsoleErrors = consoleErrors.filter(
